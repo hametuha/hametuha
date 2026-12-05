@@ -28,7 +28,7 @@
   "license": "LGPL-3.0-or-later",
   "devDependencies": {
     "@kunoichi/grab-deps": "^3.3.0",
-    "@wordpress/scripts": "^37.1.0",
+    "@wordpress/scripts": "^37.3.0",
     "autoprefixer": "^10.6.2",
     "bootbox": "^6.0.0",
     "bootstrap": "^5.3.8",
