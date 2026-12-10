@@ -25,6 +25,7 @@ wp-config-local.php
 !/mu-plugins/hametuha-opcache-admin.php
 !/mu-plugins/hametuha-slow-log.php
 !/mu-plugins/hametuha-vrt-trigger.php
+!/mu-plugins/hametuha-flamingo-retention.php
 
 # contents（昔のHTMLで管理されていたもの）
 /contents/*

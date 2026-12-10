@@ -731,6 +731,21 @@ ssh ec2-user@your-ec2-instance 'echo "YOUR_PUBLIC_KEY" >> ~/.ssh/authorized_keys
 3. `release` PRマージ → リリースドラフト作成
 4. リリース公開 → 本番環境へ自動デプロイ
 
+### mu-plugins を足す・消すとき
+
+テーマと違い、`mu-plugins/` は**1ファイルずつ明示しないと Git にも本番にも載らない。** 足すときは次の3か所をそろえる。
+
+1. **`.gitignore`** の `!/mu-plugins/<ファイル名>`。`/mu-plugins/*` を無視しているので、足さないと `git status` に出ず、コミット漏れに気づけない
+2. **`.github/workflows/deploy-to-production.yml`** の「Pack the site files for deployment」の tar の一覧。載せないと本番に置かれない（`hametuha-config.php`・`hametuha-opcache-admin.php` はローカル専用なので載せない）
+3. **hametuha/hametuha-infra の改ざん検知（`hametuha-integrity` スタックの `SiteFiles`）。** 別リポジトリなので、**同じリリースに合わせて**そちらも更新する。漏れると正規のデプロイでも「知らないファイル」として毎回通知され、内容の照合もされない
+
+あわせて、テストするならテーマの `tests/bootstrap.php` で読み込む（CI はテーマだけの WordPress で動くので、`wp-content/mu-plugins` に置かれていない）。
+
+**デプロイは mu-plugins を置くだけで、消さない（`--delete` しない）。** そのため次の2つは自動では元に戻らない。
+
+- **mu-plugin をやめるとき**: リポジトリから消しても本番に残って読み込まれ続ける。本番のファイルを手で消し、cron を登録していたら `wp @production cron event delete <フック名>` で解除する。上の3か所からも外す
+- **前のリリースへ切り戻すとき**: そのリリースより後に足した mu-plugin は本番に残る。削除や外部への送信など、止めたい処理を持つ mu-plugin なら、切り戻しと一緒に本番のファイルを消す
+
 ## 本番ログ（CloudWatch Logs）
 
 本番のログは CloudWatch Logs に集約されています。AWS の認証は direnv でこのリポジトリに固定します。
