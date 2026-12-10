@@ -74,6 +74,18 @@ tests_add_filter( 'muplugins_loaded', function () {
 	}
 } );
 
+/**
+ * リポジトリの mu-plugins のうち、テストするものを読み込む
+ *
+ * CI はテーマだけをチェックアウトした WordPress で動くので、wp-content/mu-plugins には置かれていない。
+ * Docker では自動で読み込まれているので、二重に読まない。
+ */
+tests_add_filter( 'muplugins_loaded', function () {
+	$mu_plugin_dir = dirname( dirname( dirname( __DIR__ ) ) ) . '/mu-plugins';
+	if ( ! function_exists( 'hametuha_flamingo_purge_inbound' ) ) {
+		require_once $mu_plugin_dir . '/hametuha-flamingo-retention.php';
+	}
+} );
 
 // Start up the WP testing environment.
 require $_tests_dir . '/includes/bootstrap.php';

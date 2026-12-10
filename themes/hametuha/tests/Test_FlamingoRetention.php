@@ -13,11 +13,10 @@ class Test_FlamingoRetention extends WP_UnitTestCase {
 	public function set_up() {
 		parent::set_up();
 		remove_action( 'transition_post_status', [ \Hametuha\Hooks\RecordEditActions::get_instance(), 'post_transition' ], 10 );
-		if ( ! class_exists( 'Flamingo_Contact' ) ) {
-			$this->markTestSkipped( 'Flamingo がありません。' );
-		}
-		if ( ! function_exists( 'hametuha_flamingo_purge_inbound' ) ) {
-			$this->markTestSkipped( 'mu-plugin が読み込まれていません。' );
+		// CI には Flamingo が無いので、削除のテストに要る投稿タイプと状態だけ用意する
+		if ( ! post_type_exists( 'flamingo_inbound' ) ) {
+			register_post_type( 'flamingo_inbound' );
+			register_post_status( 'flamingo-spam' );
 		}
 	}
 
@@ -36,6 +35,9 @@ class Test_FlamingoRetention extends WP_UnitTestCase {
 	}
 
 	public function test_contact_is_never_created() {
+		if ( ! class_exists( 'Flamingo_Contact' ) ) {
+			$this->markTestSkipped( 'Flamingo がありません。' );
+		}
 		$this->assertNull( Flamingo_Contact::add( [ 'email' => 'reader@example.com', 'name' => '読者' ] ), 'CF7 の送信などで直接追加しても作らない' );
 		self::factory()->user->create( [ 'user_email' => 'writer@example.com' ] );
 		$this->assertSame( 0, $this->count_contacts(), 'ユーザー登録でもアドレス帳に入らない' );
