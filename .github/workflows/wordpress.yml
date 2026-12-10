@@ -43,17 +43,20 @@ jobs:
         run: |
           bin/wp-content-manifest.sh > "$RUNNER_TEMP/files.txt"
           tar -czf "$RUNNER_TEMP/site.tar.gz" -T "$RUNNER_TEMP/files.txt"
-          mkdir -p "$RUNNER_TEMP/site" "$RUNNER_TEMP/remote/mu-plugins"
+          # 本番の mu-plugins がシンボリックリンクでも、実ディレクトリに置き換えずリンク先に置くこと
+          mkdir -p "$RUNNER_TEMP/site" "$RUNNER_TEMP/remote" "$RUNNER_TEMP/mu-plugins-real"
+          ln -s "$RUNNER_TEMP/mu-plugins-real" "$RUNNER_TEMP/remote/mu-plugins"
           tar -xzf "$RUNNER_TEMP/site.tar.gz" -C "$RUNNER_TEMP/site"
           echo prod-only > "$RUNNER_TEMP/remote/object-cache.php"
           echo prod-only > "$RUNNER_TEMP/remote/mu-plugins/prod-only.php"
           cd "$RUNNER_TEMP/site"
           find . -type f -printf '%P\n' > "$RUNNER_TEMP/site-files.txt"
-          rsync --checksum -rlpDv --itemize-changes --files-from="$RUNNER_TEMP/site-files.txt" ./ "$RUNNER_TEMP/remote/"
+          rsync --checksum -rlpDv --keep-dirlinks --itemize-changes --files-from="$RUNNER_TEMP/site-files.txt" ./ "$RUNNER_TEMP/remote/"
           cd "$GITHUB_WORKSPACE"
           while read -r f; do cmp "$f" "$RUNNER_TEMP/remote/$f"; done < "$RUNNER_TEMP/files.txt"
           test -f "$RUNNER_TEMP/remote/object-cache.php"
           test -f "$RUNNER_TEMP/remote/mu-plugins/prod-only.php"
+          test -L "$RUNNER_TEMP/remote/mu-plugins"
 
   asset:
     runs-on: ubuntu-latest

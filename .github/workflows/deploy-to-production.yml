@@ -176,7 +176,7 @@ jobs:
             */wp-content) ;;
             *) echo "::error::unexpected wp-content path: $wp_content"; exit 1 ;;
           esac
-          opts=(--log-file="$GITHUB_WORKSPACE/rsync.log" --log-file-format="%o (%U %B) %l %b %f" --checksum -rlpDv --itemize-changes)
+          opts=(--log-file="$GITHUB_WORKSPACE/rsync.log" --log-file-format="%o (%U %B) %l %b %f" --checksum -rlpDv --keep-dirlinks --itemize-changes)
           find . -type f -printf '%P\n' > "$RUNNER_TEMP/site-files.txt"
           rsync "${opts[@]}" --files-from="$RUNNER_TEMP/site-files.txt" ./ "production:$wp_content/"
         working-directory: site

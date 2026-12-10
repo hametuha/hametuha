@@ -27,6 +27,10 @@ files="$(awk -v name="$manifest" '
 	$1 == "deploy" && $2 ~ /\/$/ {
 		printf "::error file=%s,line=%d::deploy must be a file\n", name, NR > "/dev/stderr"; bad = 1; next
 	}
+	# 置けるのは wp-content 直下（drop-in）と mu-plugins 直下だけ。テーマ・プラグイン・uploads を上書きさせない
+	$1 == "deploy" && $2 !~ /^[^\/]+$/ && $2 !~ /^mu-plugins\/[^\/]+$/ {
+		printf "::error file=%s,line=%d::deploy must be directly under wp-content or mu-plugins\n", name, NR > "/dev/stderr"; bad = 1; next
+	}
 	$1 == "deploy" { print NR, $2; n++ }
 	END {
 		if (!n) printf "::error file=%s::no deploy entries\n", name > "/dev/stderr"

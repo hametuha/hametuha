@@ -8,7 +8,7 @@
 #     wp-content 直下と mu-plugins に、ここにも WordPress 標準の構成にも無いものがあれば異常にする
 #
 # 形式: 1 行に「種類 パス」。パスは wp-content からの相対で、ディレクトリは / で終える。# から行末はコメント
-#   deploy    : このリポジトリから本番に置くファイル（ディレクトリは書けない）
+#   deploy    : このリポジトリから本番に置くファイル。wp-content 直下か mu-plugins 直下のファイルだけ（ディレクトリは書けない）
 #   unmanaged : このリポジトリでは管理しないが、本番にあってよいもの
 #
 # mu-plugin や drop-in を足すときは、ファイルを足して deploy の行も足す（.gitignore の例外も忘れずに）。
