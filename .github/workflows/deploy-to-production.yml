@@ -71,6 +71,7 @@ jobs:
           tar -czf "$RUNNER_TEMP/site.tar.gz"
           mu-plugins/hametuha-slow-log.php
           mu-plugins/hametuha-vrt-trigger.php
+          mu-plugins/hametuha-flamingo-retention.php
           db-error.php
           maintenance.php
 

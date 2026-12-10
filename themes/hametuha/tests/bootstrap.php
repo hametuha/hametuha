@@ -67,7 +67,7 @@ tests_add_filter( 'muplugins_loaded', '_register_theme' );
  */
 tests_add_filter( 'muplugins_loaded', function () {
 	$plugin_dir = dirname( dirname( dirname( __DIR__ ) ) ) . '/plugins';
-	foreach ( [ 'two-factor/two-factor.php' ] as $plugin ) {
+	foreach ( [ 'two-factor/two-factor.php', 'flamingo/flamingo.php' ] as $plugin ) {
 		if ( file_exists( $plugin_dir . '/' . $plugin ) ) {
 			require_once $plugin_dir . '/' . $plugin;
 		}
