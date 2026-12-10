@@ -731,6 +731,24 @@ ssh ec2-user@your-ec2-instance 'echo "YOUR_PUBLIC_KEY" >> ~/.ssh/authorized_keys
 3. `release` PRマージ → リリースドラフト作成
 4. リリース公開 → 本番環境へ自動デプロイ
 
+### mu-plugins・drop-in を足す・消すとき（`.wp-content-manifest`・#546）
+
+本番の wp-content に置くもの（テーマの外にある mu-plugins と drop-in）は、ルートの **`.wp-content-manifest`** にまとめて書く。
+デプロイも、hametuha-infra の改ざん検知も、このファイルを読む。形式はファイルの冒頭に書いてある。足すときにそろえるのは次の2か所。
+
+1. **`.wp-content-manifest`** に `deploy <パス>` の行を足す。書かないと本番に置かれない（`hametuha-config.php`・`hametuha-opcache-admin.php` はローカル専用なので書かない）
+2. **`.gitignore`** の `!/mu-plugins/<ファイル名>`。`/mu-plugins/*` を無視しているので、足さないと `git status` に出ず、コミット漏れに気づけない。マニフェストに書いたのにコミットし忘れると、PR の CI（`Check wp-content manifest`）が「ファイルが無い」で落ちる
+
+hametuha-infra の改ざん検知は、本番のテーマと同じタグのマニフェストを読むので、**hametuha-infra 側の変更は要らない**（hametuha/hametuha-infra#88 の適用後）。
+読み取りと検査は `bin/wp-content-manifest.sh`（テストは `bin/wp-content-manifest-test.sh`）。awk は mawk・gawk・BSD awk のどれでも動く範囲だけを使う。
+
+あわせて、テストするならテーマの `tests/bootstrap.php` で読み込む（CI はテーマだけの WordPress で動くので、`wp-content/mu-plugins` に置かれていない）。
+
+**デプロイは置くだけで、消さない（`--delete` しない）。** そのため次の2つは自動では元に戻らない。
+
+- **mu-plugin をやめるとき**: マニフェストから消しても本番に残って読み込まれ続ける（改ざん検知が「知らないファイル」として知らせる）。本番のファイルを手で消し、cron を登録していたら `wp @production cron event delete <フック名>` で解除する
+- **前のリリースへ切り戻すとき**: そのリリースより後に足した mu-plugin は本番に残る。削除や外部への送信など、止めたい処理を持つ mu-plugin なら、切り戻しと一緒に本番のファイルを消す
+
 ## 本番ログ（CloudWatch Logs）
 
 本番のログは CloudWatch Logs に集約されています。AWS の認証は direnv でこのリポジトリに固定します。
