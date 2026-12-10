@@ -29,19 +29,19 @@
   "devDependencies": {
     "@kunoichi/grab-deps": "^3.3.0",
     "@wordpress/scripts": "^37.3.0",
-    "autoprefixer": "^10.6.2",
+    "autoprefixer": "^10.7.1",
     "bootbox": "^6.0.0",
-    "bootstrap": "^5.3.8",
-    "globals": "^17.14.0",
+    "bootstrap": "^5.3.9",
+    "globals": "^17.15.0",
     "husky": "^9.1.7",
-    "lint-staged": "^17.6.0",
+    "lint-staged": "^17.6.3",
     "npm-watch": "^0.13.0",
     "postcss": "^8.5.32",
     "postcss-cli": "^12.0.0",
-    "sass": "^1.107.1",
-    "select2": "^4.1.0",
-    "sharp": "^0.35.5",
-    "swiper": "^14.4.0"
+    "sass": "^1.108.2",
+    "select2": "^4.2.0",
+    "sharp": "^0.35.6",
+    "swiper": "^14.5.0"
   },
   "engines": {
     "node": ">=22"
