@@ -63,17 +63,11 @@ jobs:
         working-directory: themes/hametuha
 
       # テーマの外にある、本番の wp-content に置くファイル（mu-plugins と drop-in）。
-      # hametuha-infra の改ざん検知が、このリリースのタグの同じファイルと本番を比べる（hametuha/hametuha-infra#62）。
-      # 置くファイルを増やしたら、改ざん検知（hametuha-integrity スタックの SiteFiles）にも足す。
-      # mu-plugins の hametuha-config.php と hametuha-opcache-admin.php はローカル環境専用なので置かない
+      # 置くものは .wp-content-manifest の deploy の行（形式と、改ざん検知との関係はそのファイルの冒頭）
       - name: Pack the site files for deployment
-        run: >-
-          tar -czf "$RUNNER_TEMP/site.tar.gz"
-          mu-plugins/hametuha-slow-log.php
-          mu-plugins/hametuha-vrt-trigger.php
-          mu-plugins/hametuha-flamingo-retention.php
-          db-error.php
-          maintenance.php
+        run: |
+          bin/wp-content-manifest.sh > "$RUNNER_TEMP/site-files.txt"
+          tar -czf "$RUNNER_TEMP/site.tar.gz" -T "$RUNNER_TEMP/site-files.txt"
 
       - name: Upload the theme
         uses: actions/upload-artifact@v4
@@ -183,8 +177,8 @@ jobs:
             *) echo "::error::unexpected wp-content path: $wp_content"; exit 1 ;;
           esac
           opts=(--log-file="$GITHUB_WORKSPACE/rsync.log" --log-file-format="%o (%U %B) %l %b %f" --checksum -rlpDv --itemize-changes)
-          rsync "${opts[@]}" mu-plugins/ "production:$wp_content/mu-plugins/"
-          rsync "${opts[@]}" db-error.php maintenance.php "production:$wp_content/"
+          find . -type f -printf '%P\n' > "$RUNNER_TEMP/site-files.txt"
+          rsync "${opts[@]}" --files-from="$RUNNER_TEMP/site-files.txt" ./ "production:$wp_content/"
         working-directory: site
 
       - name: Upload rsync log

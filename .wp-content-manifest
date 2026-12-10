@@ -1,0 +1,26 @@
+# 本番の wp-content のあるべき姿
+#
+# 読むもの:
+#   - デプロイ（.github/workflows/deploy-to-production.yml）: deploy の行のファイルを本番に置く
+#     （読み取りと検査は bin/wp-content-manifest.sh。PR の CI でも検査する）
+#   - 改ざん検知（hametuha/hametuha-infra の cloudformation/hametuha-integrity.yaml）:
+#     本番のテーマと同じリリースのタグのこのファイルを読み、deploy の行はタグのファイルと中身を比べる。
+#     wp-content 直下と mu-plugins に、ここにも WordPress 標準の構成にも無いものがあれば異常にする
+#
+# 形式: 1 行に「種類 パス」。パスは wp-content からの相対で、ディレクトリは / で終える。# から行末はコメント
+#   deploy    : このリポジトリから本番に置くファイル（ディレクトリは書けない）
+#   unmanaged : このリポジトリでは管理しないが、本番にあってよいもの
+#
+# mu-plugin や drop-in を足すときは、ファイルを足して deploy の行も足す（.gitignore の例外も忘れずに）。
+# ここに無いファイルは本番に置かれない（mu-plugins/hametuha-config.php・hametuha-opcache-admin.php はローカル環境専用）。
+# デプロイは消さないので、ここから消したファイルは本番から手で消す（残っていると改ざん検知が知らせる）
+
+deploy    mu-plugins/hametuha-slow-log.php
+deploy    mu-plugins/hametuha-vrt-trigger.php
+deploy    mu-plugins/hametuha-flamingo-retention.php
+deploy    db-error.php
+deploy    maintenance.php
+
+unmanaged object-cache.php   # memcached プラグインの drop-in（改ざん検知が WordPress.org のチェックサムと比べる）
+unmanaged hamepub/           # 電子書籍の作業場所（nginx で外から読めない）
+unmanaged cache/             # 2012 年からある古いキャッシュ置き場

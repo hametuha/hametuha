@@ -28,6 +28,33 @@ jobs:
     with:
       version: 8.4
 
+  # .wp-content-manifest（本番の wp-content に置くファイル）を、リリースの前に検査する。
+  # デプロイと同じ手順（tar → 展開 → rsync --files-from）で、置き場所と、本番にだけあるファイルを消さないことも確かめる
+  wp-content-manifest:
+    runs-on: ubuntu-latest
+    name: Check wp-content manifest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Test the manifest reader
+        run: bin/wp-content-manifest-test.sh
+
+      - name: Deploy to a dummy wp-content
+        run: |
+          bin/wp-content-manifest.sh > "$RUNNER_TEMP/files.txt"
+          tar -czf "$RUNNER_TEMP/site.tar.gz" -T "$RUNNER_TEMP/files.txt"
+          mkdir -p "$RUNNER_TEMP/site" "$RUNNER_TEMP/remote/mu-plugins"
+          tar -xzf "$RUNNER_TEMP/site.tar.gz" -C "$RUNNER_TEMP/site"
+          echo prod-only > "$RUNNER_TEMP/remote/object-cache.php"
+          echo prod-only > "$RUNNER_TEMP/remote/mu-plugins/prod-only.php"
+          cd "$RUNNER_TEMP/site"
+          find . -type f -printf '%P\n' > "$RUNNER_TEMP/site-files.txt"
+          rsync --checksum -rlpDv --itemize-changes --files-from="$RUNNER_TEMP/site-files.txt" ./ "$RUNNER_TEMP/remote/"
+          cd "$GITHUB_WORKSPACE"
+          while read -r f; do cmp "$f" "$RUNNER_TEMP/remote/$f"; done < "$RUNNER_TEMP/files.txt"
+          test -f "$RUNNER_TEMP/remote/object-cache.php"
+          test -f "$RUNNER_TEMP/remote/mu-plugins/prod-only.php"
+
   asset:
     runs-on: ubuntu-latest
     name: Build Assets
@@ -85,7 +112,7 @@ jobs:
 
   status-check:
     name: Status Check
-    needs: [asset, test]
+    needs: [asset, test, wp-content-manifest]
     runs-on: ubuntu-latest
     if: always()
     steps:
