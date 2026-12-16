@@ -51,9 +51,17 @@ get_header( 'breadcrumb' );
 				<div class="col-12 col-sm-4 series__meta--thumbnail text-center">
 					<?php if ( has_post_thumbnail() ) : ?>
 						<?php
+						// 表紙は最大でも幅400px程度でしか表示しない（#524）。
+						// srcset に元画像（Kindle 用の 1200px など）が入ると、高解像度のスマホが数百KBの原寸を読むので、large より大きい候補を外す。
+						$cap_srcset = function () {
+							return (int) get_option( 'large_size_w' );
+						};
+						add_filter( 'max_srcset_image_width', $cap_srcset );
 						the_post_thumbnail( 'large', [
 							'itemprop' => 'image',
+							'sizes'    => '(max-width: 575px) 100vw, 400px',
 						] );
+						remove_filter( 'max_srcset_image_width', $cap_srcset );
 						?>
 					<?php else : ?>
 						<img itemprop="image" src="<?php echo get_stylesheet_directory_uri(); ?>/assets/img/covers/printing.png"
