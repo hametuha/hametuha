@@ -468,14 +468,6 @@
       "count": 1
     }
   },
-  "assets-src/js/social.js": {
-    "no-unused-vars": {
-      "count": 4
-    },
-    "prefer-const": {
-      "count": 5
-    }
-  },
   "bin/compress-images.js": {
     "jsdoc/require-returns-description": {
       "count": 2

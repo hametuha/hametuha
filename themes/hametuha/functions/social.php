@@ -1,54 +1,6 @@
 <?php
 
 /**
- * フッターにJS SDKを読み込む
- */
-add_action( 'admin_footer', function () {
-	$fb_app_id = '196054397143922';
-	$fb_sdk    = 'https://connect.facebook.net/en_US/sdk.js';
-	echo <<<HTML
-<div id="fb-root"></div>
-<script>
- window.fbAsyncInit = function() {
-    FB.init({
-      appId            : '{$fb_app_id}',
-      autoLogAppEvents : true,
-      xfbml            : true,
-      version          : 'v3.2'
-    });
-  };
-  (function(d, s, id){
-     var js, fjs = d.getElementsByTagName(s)[0];
-     if (d.getElementById(id)) {return;}
-     js = d.createElement(s); js.id = id;
-     js.src = "{$fb_sdk}";
-     fjs.parentNode.insertBefore(js, fjs);
-   }(document, 'script', 'facebook-jssdk'));
-</script>
-<script>
-! function (d, s, id) {
-	var js, fjs = d.getElementsByTagName(s)[0], p = /^http:/.test(d.location) ? 'http' : 'https';
-	if (!d.getElementById(id)) {
-		js = d.createElement(s);
-		js.id = id;
-		js.src = p + '://platform.twitter.com/widgets.js';
-		fjs.parentNode.insertBefore(js, fjs);
-	}
-}(document, 'script', 'twitter-wjs');
-</script>
-HTML;
-} );
-
-/**
- * Mark as this page needs chat plugin.
- */
-add_action( 'wp_footer', function () {
-	wp_localize_script( 'hametuha-social', 'HametuhaSocial', [
-		'needChat' => ( is_page( 'help' ) || is_post_type_archive( 'faq' ) || is_singular( 'faq' ) || is_tax( 'faq_cat' ) ),
-	] );
-}, 1 );
-
-/**
  * 短いURLを取得する
  *
  * @param string $url
@@ -195,12 +147,25 @@ add_action( 'admin_notices', function () {
 				<span class="dashicons dashicons-info"></span> この投稿は<strong>公開済み</strong>です。
 				投稿を宣伝してみんなに読んでもらいましょう。
 			</p>
-			<div class="fb-share-button"
-				data-href="<?php echo hametuha_user_link( get_permalink( $post ), 'share-dashboard', 'Facebook' ); ?>"
-				data-layout="button_count"></div>
-			<a href="https://twitter.com/share" class="twitter-share-button"
-				data-url="<?php echo hametuha_user_link( get_permalink( $post ), 'share-dashboard', 'Twitter' ); ?>"
-				data-text="<?php echo get_the_title( $post ); ?>" data-via="hametuha" data-hashtags="破滅派">Tweet</a>
+			<?php
+			// ウィジェットではなくただのリンクにする（#499）。
+			$share_links = [
+				'Facebook' => add_query_arg( [
+					'u' => rawurlencode( hametuha_user_link( get_permalink( $post ), 'share-dashboard', 'Facebook' ) ),
+				], 'https://www.facebook.com/sharer/sharer.php' ),
+				'X'        => add_query_arg( [
+					'url'      => rawurlencode( hametuha_user_link( get_permalink( $post ), 'share-dashboard', 'Twitter' ) ),
+					'text'     => rawurlencode( get_the_title( $post ) ),
+					'via'      => 'hametuha',
+					'hashtags' => rawurlencode( '破滅派' ),
+				], 'https://x.com/intent/post' ),
+			];
+			?>
+			<p>
+				<?php foreach ( $share_links as $label => $share_url ) : ?>
+					<a class="button" href="<?php echo esc_url( $share_url ); ?>" target="_blank" rel="noopener"><?php echo esc_html( $label ); ?>でシェア</a>
+				<?php endforeach; ?>
+			</p>
 
 		</div>
 		<?php
