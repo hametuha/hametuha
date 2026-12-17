@@ -13,6 +13,4 @@ if ( ! is_singular( 'post' ) ) {
 ?>
 <?php body_class(); ?>>
 <?php wp_body_open(); ?>
-<!-- Load Facebook SDK for JavaScript -->
-<div id="fb-root"></div>
 <div id="whole-body">

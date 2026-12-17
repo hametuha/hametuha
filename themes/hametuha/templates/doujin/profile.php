@@ -82,9 +82,8 @@ $query = new WP_Query( [
 							</li>
 							<li>
 								<?php if ( $this->doujin->twitter ) : ?>
-									<a href="https://twitter.com/<?php echo esc_attr( $this->doujin->twitter ); ?>"
-										class="twitter-follow-button" data-show-count="false"
-										data-lang="ja">フォロー</a>
+									<a href="https://x.com/<?php echo esc_attr( rawurlencode( $this->doujin->twitter ) ); ?>"
+										target="_blank" rel="noopener"><i class="icon-twitter"></i> @<?php echo esc_html( $this->doujin->twitter ); ?></a>
 								<?php else : ?>
 									<i class="icon-twitter"></i>
 									<span class="text-muted">なし</span>
