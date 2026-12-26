@@ -1,13 +1,11 @@
 <?php
 
 /**
- * Slackでの登録情報
+ * Slackへの招待申請を受け付けない
+ *
+ * チャットはDiscordに移行した。hameslackがプロフィール画面に出す申請ボタンとREST APIの両方が止まる。
  */
-add_filter( 'hameslack_invite_args', function ( $args, $user ) {
-	unset( $args['last_name'] );
-	$args['first_name'] = $user->user_login;
-	return $args;
-}, 10, 2 );
+add_filter( 'hameslack_user_can_request_invitation', '__return_false' );
 
 
 /**
