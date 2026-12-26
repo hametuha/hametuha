@@ -60,12 +60,14 @@ class DiscordInvitation extends Singleton {
 	/**
 	 * Discord の招待リンクだけを受け付ける。違うものなら、いまの値を残してエラーを出す
 	 *
+	 * 空文字は「ボタンを消す」の意味で受け付ける。欄が送られなかったとき（null）や配列は、空文字と区別して弾く。
+	 *
 	 * @param mixed $input 入力値。
 	 * @return string
 	 */
 	public function sanitize( $input ) {
-		$url = is_string( $input ) ? trim( $input ) : '';
-		if ( '' === $url || preg_match( '#\Ahttps://(discord\.gg|discord\.com/invite)/[A-Za-z0-9-]+\z#', $url ) ) {
+		$url = is_string( $input ) ? trim( $input ) : null;
+		if ( '' === $url || preg_match( '#\Ahttps://(discord\.gg|discord\.com/invite)/[A-Za-z0-9-]+\z#', (string) $url ) ) {
 			return $url;
 		}
 		if ( function_exists( 'add_settings_error' ) ) {

@@ -45,6 +45,8 @@ class Test_DiscordInvitation extends WP_UnitTestCase {
 			[ 'http://discord.gg/abc' ],
 			[ 'https://discord.gg.example.com/abc' ],
 			[ 'https://example.com/https://discord.gg/abc' ],
+			[ null ],
+			[ [ 'https://discord.gg/abc' ] ],
 		];
 	}
 }
