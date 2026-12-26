@@ -38,4 +38,4 @@
 - [お問い合わせ](https://hametuha.com/inquiry/)
 - [Twitter](https://twitter.com/hametuha/)
 - [Facebook](https://www.facebook.com/hametuha.inc/)
-- [Slack](https://hametuha.slack.com/)
+- [Discord](https://hametuha.com/announcement/hametuha-discord/)

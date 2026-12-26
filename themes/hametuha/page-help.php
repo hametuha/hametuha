@@ -148,7 +148,7 @@ if ( $terms && ! is_wp_error( $terms ) ) :
 				</p>
 				<h3 class="text-center">コミュニティ</h3>
 				<p>
-					破滅派には<a href="<?php echo home_url( 'thread' ); ?>">掲示板</a>や<a href="https://hametuha.com/faq/what-is-slack/">Slack</a>などの同人同士で連絡が取れる場所があります。
+					破滅派には<a href="<?php echo home_url( 'thread' ); ?>">掲示板</a>や<a href="<?php echo esc_url( home_url( 'faq/what-is-discord/' ) ); ?>">Discord</a>などの同人同士で連絡が取れる場所があります。
 					お気軽にご利用ください。
 				</p>
 			</div>

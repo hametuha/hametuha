@@ -215,15 +215,15 @@ add_action( 'admin_head', function () {
 			],
 			'published' => [
 				'公開済みニュース',
-				'<p>一度公開されたニュースは破滅派編集部以外編集できません。修正要望がある場合はSLACKにてお問い合わせください。</p>',
+				'<p>一度公開されたニュースは破滅派編集部以外編集できません。修正要望がある場合はDiscordにてお問い合わせください。</p>',
 			],
 			'banned'    => [
 				'ボツニュース',
-				'<p>ニュースのステータスが「非公開」となっている場合、そのニュースはボツになっています。ボツになったニュースはもう編集できません。理由についてはSLACKにてお伝えしますので、お問い合わせください。</p>',
+				'<p>ニュースのステータスが「非公開」となっている場合、そのニュースはボツになっています。ボツになったニュースはもう編集できません。理由についてはDiscordにてお伝えしますので、お問い合わせください。</p>',
 			],
 			'contact'   => [
 				'連絡方法',
-				'<p>ニュースの連絡におけるすべてのやりとりは基本的にSLACKで行います。参加方法はよくある質問をご覧ください。</p>',
+				'<p>ニュースの連絡におけるすべてのやりとりは基本的にDiscordで行います。参加方法はよくある質問をご覧ください。</p>',
 			],
 		] as $id => list( $title, $content )
 	) {
@@ -241,10 +241,11 @@ add_action( 'admin_head', function () {
 	} else {
 		$url = get_post_type_archive_link( 'faq' );
 	}
-	$sidebar = <<<HTML
+	$discord_url = home_url( 'faq/what-is-discord/' );
+	$sidebar     = <<<HTML
 <ul>
 	<li><a href="{$url}" target="_blank">よくある質問</a></li>
-	<li><a href="https://hametuha.slack.com" target="_blank">破滅派SLACK</a></li>
+	<li><a href="{$discord_url}" target="_blank">破滅派Discord</a></li>
 </ul>
 HTML;
 	$screen->set_help_sidebar( $sidebar );
