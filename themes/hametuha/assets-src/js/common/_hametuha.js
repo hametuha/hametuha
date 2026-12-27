@@ -186,20 +186,20 @@
 			/**
 			 * モーダルボックスを表示する
 			 *
-			 * @param {string}            title
-			 * @param {string | Function} body
+			 * @param {string}            title プレーンテキスト
+			 * @param {string | Function} body  プレーンテキスト。HTMLを入れる場合は関数を渡す
 			 */
 			open( title, body ) {
 				this.reset();
 				const $box = $( '#hametu-modal' );
-				$box.find( '.modal-title' ).html( title );
+				$box.find( '.modal-title' ).text( title );
 				if ( typeof body === 'function' ) {
 					//
 					$box.addClass( 'loading' );
 					body( $box );
 				} else {
 					// 追加して開く
-					$box.find( '.modal-body' ).html( body );
+					$box.find( '.modal-body' ).text( body );
 				}
 				$box.modal( 'show' );
 			},
@@ -214,8 +214,8 @@
 
 			reset() {
 				const $box = $( '#hametu-modal' );
-				$box.find( '.modal-title' ).html( '' );
-				$box.find( '.modal-body' ).html( '' );
+				$box.find( '.modal-title' ).empty();
+				$box.find( '.modal-body' ).empty();
 			},
 		},
 	} );

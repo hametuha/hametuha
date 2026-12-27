@@ -13,14 +13,18 @@
 	// 本文プレビュー
 	$( '#epub-previewer' ).change( function ( e ) {
 		const val = $( this ).val(),
+			endpoint = new URL(
+				$( this ).attr( 'data-endpoint' ),
+				window.location.href
+			),
 			$form = $(
 				'<form target="epub-preview">' +
 					'<input type="hidden" name="direction" />' +
 					'<input type="hidden" name="post_id" />' +
 					'</form>'
 			);
-		if ( val.length ) {
-			$form.attr( 'action', $( this ).attr( 'data-endpoint' ) );
+		if ( val.length && endpoint.origin === window.location.origin ) {
+			$form.attr( 'action', endpoint.href );
 			$form
 				.find( 'input[name=direction]' )
 				.val(
