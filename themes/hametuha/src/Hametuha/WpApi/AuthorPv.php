@@ -41,9 +41,6 @@ class AuthorPv extends AnalyticsPattern {
 			'records'  => $this->ga4->chronic_popularity_request( $params ),
 			'rankings' => $this->ga4->popular_posts_request( array_merge( $params, [ 'limit' => 100 ] ) ),
 		] );
-		if ( is_wp_error( $reports ) ) {
-			return $reports;
-		}
 		return new \WP_REST_Response( [
 			'start'    => $params['start'],
 			'end'      => $params['end'],
