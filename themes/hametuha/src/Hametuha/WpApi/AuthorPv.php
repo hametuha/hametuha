@@ -36,6 +36,14 @@ class AuthorPv extends AnalyticsPattern {
 		if ( $user_id ) {
 			$params['author'] = $user_id;
 		}
+		// Get all reports at once.
+		$reports = $this->ga4->fetch_all( [
+			'records'  => $this->ga4->chronic_popularity_request( $params ),
+			'rankings' => $this->ga4->popular_posts_request( array_merge( $params, [ 'limit' => 100 ] ) ),
+		] );
+		if ( is_wp_error( $reports ) ) {
+			return $reports;
+		}
 		return new \WP_REST_Response( [
 			'start'    => $params['start'],
 			'end'      => $params['end'],
@@ -48,7 +56,7 @@ class AuthorPv extends AnalyticsPattern {
 					'post_type' => $post_type_obj ? $post_type_obj->label : $post_type,
 					'pv'        => (int) $pv,
 				];
-			}, $this->ga4->chronic_popularity( $params ) ),
+			}, $reports['records'] ),
 			'rankings' => array_map( function ( $rank ) {
 				list( $path ) = $rank;
 				$pv           = $rank[ count( $rank ) - 1 ];
@@ -65,7 +73,7 @@ class AuthorPv extends AnalyticsPattern {
 					'url'   => $url,
 					'pv'    => (int) $pv,
 				];
-			}, $this->ga4->popular_posts( array_merge( $params, [ 'limit' => 100 ] ) ) ),
+			}, $reports['rankings'] ),
 		] );
 	}
 }

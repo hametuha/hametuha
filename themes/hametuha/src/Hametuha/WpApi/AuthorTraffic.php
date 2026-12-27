@@ -29,9 +29,18 @@ class AuthorTraffic extends Pattern\AnalyticsPattern {
 			'end'   => $request->get_param( 'to' ),
 		];
 		$user_id = $this->to_author_id( $request->get_param( 'user_id' ) );
+		// Get all reports at once.
+		$requests = [];
+		foreach ( [ 'profile', 'source', 'referrer' ] as $key ) {
+			$requests[ $key ] = $this->ga4->audiences_request( $key, $params['start'], $params['end'], $user_id );
+		}
+		$reports = $this->ga4->fetch_all( $requests );
+		if ( is_wp_error( $reports ) ) {
+			return $reports;
+		}
 		// Fill profile pv.
 		$profiles = [];
-		$result   = $this->ga4->audiences( 'profile', $params['start'], $params['end'], $user_id );
+		$result   = $reports['profile'];
 		if ( 'yearMonth' === $this->ga4->proper_range_dimension( $params['start'], $params['end'] ) ) {
 			list( $from_year, $from_month ) = explode( '-', $params['start'] );
 			list( $to_year, $to_month )     = explode( '-', $params['end'] );
@@ -73,9 +82,7 @@ class AuthorTraffic extends Pattern\AnalyticsPattern {
 		$response = [
 			'start'        => $params['start'],
 			'end'          => $params['end'],
-			'source'       => array_map( function ( $row ) {
-				return $row;
-			}, $this->ga4->audiences( 'source', $params['start'], $params['end'], $user_id ) ),
+			'source'       => $reports['source'],
 			'contributors' => array_map( function ( $row ) use ( $user_id ) {
 				$contributor = (int) $row[0];
 				if ( ! $contributor ) {
@@ -90,7 +97,7 @@ class AuthorTraffic extends Pattern\AnalyticsPattern {
 					$author = __( '退会したユーザー', 'hametuha' );
 				}
 				return [ $author, $contributor, $row[ count( $row ) - 1 ] ];
-			}, $this->ga4->audiences( 'referrer', $params['start'], $params['end'], $user_id ) ),
+			}, $reports['referrer'] ),
 			'profiles'     => $profiles_result,
 		];
 
