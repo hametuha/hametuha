@@ -169,7 +169,7 @@ HTML;
 		<div class="error">
 			<p>
 				この作品集は販売開始後に修正されています。変更を反映するためには、編集部に連絡する必要があります。
-				<a href="<?php echo home_url( '/faq/what-is-slack/' ); ?>" target="_blank">Slack</a>
+				<a href="<?php echo esc_url( home_url( '/faq/what-is-discord/' ) ); ?>" target="_blank">Discord</a>
 				または<a href="<?php echo home_url( '/inquiry' ); ?>" target="_blank">お問い合わせフォーム</a>をご利用ください。
 			</p>
 		</div>
