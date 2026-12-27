@@ -184,18 +184,17 @@ function show_twitter_status( $url ) {
 }
 
 /**
- * Slackに投稿する
+ * Discordに通知する
  *
- * @param string $content Slackに投稿する文字列
- * @param array $attachment 添付がある場合は、連想配列を渡す
- * @param string $channel Default '#general'
+ * @param string $channel admin, news, general, magazine のいずれか。
+ * @param string $content 本文。
+ * @param array  $embed   Discord 形式の embed 1個。
+ * @param string $mention '', 'here', 'everyone' のいずれか。
  *
  * @return bool
  */
-function hametuha_slack( $content, $attachment = [], $channel = '#general' ) {
-	do_action( 'hameslack', $content, $attachment, $channel );
-
-	return true;
+function hametuha_discord( $channel, $content, $embed = [], $mention = '' ) {
+	return \Hametuha\Hooks\DiscordNotification::get_instance()->send( $channel, $content, $embed, $mention );
 }
 
 /**
@@ -352,8 +351,11 @@ function hametuha_social_share_message( $post = null, $limit = 120 ) {
 				$author = get_the_author_meta( 'display_name', $post->post_author );
 				$string = "{$author}さん{$screen_name}から告知があります #破滅派 > {$post->post_title} {$url}";
 			}
-			// Slackで通知
-			hametuha_slack( sprintf( '告知が公開されました: <%s|%s>', get_permalink( $post ), get_the_title( $post ) ) );
+			// Discordに通知
+			hametuha_discord( 'general', '告知が公開されました。', [
+				'title' => get_the_title( $post ),
+				'url'   => get_permalink( $post ),
+			] );
 			break;
 		case 'info':
 			$url    = hametuha_user_link( get_permalink( $post ), 'share-auto', 'Twitter', 1 );

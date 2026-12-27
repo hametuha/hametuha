@@ -62,18 +62,17 @@ https://hametuha.com
 
 TEXT;
 				wp_mail( $author->user_email, '【破滅派】 電子書籍販売開始のお知らせ', $body );
-				// Slackに通知
+				// Discordに通知
 				$title = sprintf( '『%s』%s', get_the_title( $post ), $author->display_name );
-				hametuha_slack( '電子書籍が販売開始されました', [
-					[
-						'fallback'    => $title,
-						'title'       => $title,
-						'title_link'  => $kdp_url,
-						'author_name' => $author->display_name,
-						'author_link' => home_url( "/doujin/detail/{$author->user_nicename}/" ),
-						'color'       => '#00928D',
-						'text'        => "Amazonで確認できます。破滅派のページは<{$url}|こちら>です。",
+				hametuha_discord( 'general', '電子書籍が販売開始されました', [
+					'title'       => $title,
+					'url'         => $kdp_url,
+					'author'      => [
+						'name' => $author->display_name,
+						'url'  => home_url( "/doujin/detail/{$author->user_nicename}/" ),
 					],
+					'color'       => 0x00928D,
+					'description' => "Amazonで確認できます。破滅派のページは[こちら]({$url})です。",
 				] );
 			}
 		} elseif ( current_user_can( 'edit_post', $post->ID ) ) {
@@ -82,19 +81,18 @@ TEXT;
 				update_post_meta( $post->ID, '_kdp_status', 1 );
 				$admin_url = get_edit_post_link( $post->ID, 'mail' );
 				$url       = get_permalink( $post );
-				// Slackに通知
+				// Discordに通知
 				$title = sprintf( '『%s』%s', get_the_title( $post ), $author->display_name );
-				hametuha_slack( '@channel 電子書籍販売申請がありました', [
-					[
-						'fallback'    => $title,
-						'title'       => $title,
-						'title_link'  => $url,
-						'author_name' => $author->display_name,
-						'author_link' => home_url( "/doujin/detail/{$author->user_nicename}/" ),
-						'color'       => '#E80000',
-						'text'        => "<{$admin_url}|管理画面> から確認し、問題なければ公開してください。",
+				hametuha_discord( 'admin', '電子書籍販売申請がありました', [
+					'title'       => $title,
+					'url'         => $url,
+					'author'      => [
+						'name' => $author->display_name,
+						'url'  => home_url( "/doujin/detail/{$author->user_nicename}/" ),
 					],
-				], '#admin' );
+					'color'       => 0xE80000,
+					'description' => "[管理画面]({$admin_url}) から確認し、問題なければ公開してください。",
+				], 'everyone' );
 				// メールで通知
 				$body = <<<TEXT
 破滅派編集部
@@ -122,21 +120,20 @@ TEXT;
 			}
 			if ( '2' === get_post_meta( $post->ID, '_kdp_status', true ) ) {
 				if ( (int) $current_required_price !== (int) $new_required_price ) {
-					// Slackに通知
+					// Discordに通知
 					$from  = $current_required_price ? '￥' . number_format( $current_required_price ) : 'なし';
 					$to    = $new_required_price ? '￥' . number_format( $new_required_price ) : 'なし';
 					$title = sprintf( '『%s』%s → %s', get_the_title( $post ), $from, $to );
-					hametuha_slack( '@channel 電子書籍の希望小売価格が変更されました', [
-						[
-							'fallback'    => $title,
-							'title'       => $title,
-							'title_link'  => get_edit_post_link( $post->ID ),
-							'author_name' => $author->display_name,
-							'author_link' => home_url( "/doujin/detail/{$author->user_nicename}/" ),
-							'color'       => '#E80000',
-							'text'        => '管理画面から確認し、問題なければ修正してください。',
+					hametuha_discord( 'admin', '電子書籍の希望小売価格が変更されました', [
+						'title'       => $title,
+						'url'         => get_edit_post_link( $post->ID, 'mail' ),
+						'author'      => [
+							'name' => $author->display_name,
+							'url'  => home_url( "/doujin/detail/{$author->user_nicename}/" ),
 						],
-					], '#admin' );
+						'color'       => 0xE80000,
+						'description' => '管理画面から確認し、問題なければ修正してください。',
+					], 'everyone' );
 				}
 			}
 		}

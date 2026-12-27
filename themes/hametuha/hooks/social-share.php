@@ -68,13 +68,15 @@ add_action( 'transition_post_status', function ( $new_status, $old_status, $post
 	$title     = get_the_title( $post );
 	$base      = [
 		'title'       => $title,
-		'title_link'  => $edit_link,
-		'author_name' => $author->display_name,
-		'author_link' => home_url( "/doujin/detail/{$author->user_nicename}/" ),
-		'text'        => $post->post_excerpt,
+		'url'         => $edit_link,
+		'author'      => [
+			'name' => $author->display_name,
+			'url'  => home_url( "/doujin/detail/{$author->user_nicename}/" ),
+		],
+		'description' => $post->post_excerpt,
 	];
 	if ( has_post_thumbnail( $post ) ) {
-		$base['thumb_url'] = get_the_post_thumbnail_url( $post, 'thumbnail' );
+		$base['thumbnail'] = [ 'url' => get_the_post_thumbnail_url( $post, 'thumbnail' ) ];
 	}
 	switch ( $new_status ) {
 		case 'private':
@@ -86,12 +88,9 @@ add_action( 'transition_post_status', function ( $new_status, $old_status, $post
 				default:
 					// 没になった
 					// TODO: なんらかの方法で連絡する
-					hametuha_slack( '@here 公開されていたニュースがボツになりました。このニュースはもう修正できません。', [
-						array_merge( $base, [
-							'fallback'   => sprintf( '「%s」がボツになりました。', $title ),
-							'title_link' => admin_url( 'edit.php?post_type=news' ),
-						] ),
-					], '#news' );
+					hametuha_discord( 'news', '公開されていたニュースがボツになりました。このニュースはもう修正できません。', array_merge( $base, [
+						'url' => admin_url( 'edit.php?post_type=news' ),
+					] ), 'here' );
 					break;
 			}
 			break;
@@ -104,21 +103,15 @@ add_action( 'transition_post_status', function ( $new_status, $old_status, $post
 					case 'publish':
 						// 公開されていたものレビュー待ちになった
 						// TODO: なんらかの方法で連絡する
-						hametuha_slack( '@here 公開されていたニュースがレビュー待ちになりました。執筆者は修正してください。', [
-							array_merge( $base, [
-								'fallback' => sprintf( '「%s」が再度レビュー待ちになりました。', $title ),
-								'color'    => 'danger',
-							] ),
-						], '#news' );
+						hametuha_discord( 'news', '公開されていたニュースがレビュー待ちになりました。執筆者は修正してください。', array_merge( $base, [
+							'color' => 0xA30200,
+						] ), 'here' );
 						break;
 					default:
 						// 承認待ちになった
-						hametuha_slack( '@channel ニュースが承認待ちです。公開権限を持っている方は承認をお願いします。', [
-							array_merge( $base, [
-								'fallback' => sprintf( '「%s」が承認待ちです。', $title ),
-								'color'    => 'warning',
-							] ),
-						], '#news' );
+						hametuha_discord( 'news', 'ニュースが承認待ちです。公開権限を持っている方は承認をお願いします。', array_merge( $base, [
+							'color' => 0xDAA038,
+						] ), 'everyone' );
 						break;
 				}
 			}
@@ -143,14 +136,11 @@ add_action( 'transition_post_status', function ( $new_status, $old_status, $post
 					if ( function_exists( 'gianism_update_twitter_status' ) && ! WP_DEBUG && $string ) {
 						gianism_update_twitter_status( $string );
 					}
-					// Slackに通知
-					hametuha_slack( '@here ニュースが公開されました。', [
-						array_merge( $base, [
-							'fallback'   => sprintf( '「%s」%s', $title, $author->display_name ),
-							'title_link' => get_permalink( $post ),
-							'color'      => 'good',
-						] ),
-					], '#news' );
+					// Discordに通知
+					hametuha_discord( 'news', 'ニュースが公開されました。', array_merge( $base, [
+						'url'   => get_permalink( $post ),
+						'color' => 0x2EB886,
+					] ), 'here' );
 					break;
 			}
 			break;

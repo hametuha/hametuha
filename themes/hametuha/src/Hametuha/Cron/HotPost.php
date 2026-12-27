@@ -56,7 +56,7 @@ class HotPost extends CronBase {
 		$yesterday_label = $this->get_yesterday( -1, 'n月j日' );
 		$start           = $yesterday;
 		$end             = $yesterday;
-		$channel         = '#general';
+		$channel         = 'general';
 		$post_type       = 'post';
 		switch ( date_i18n( 'H' ) ) {
 			case '08':
@@ -65,7 +65,7 @@ class HotPost extends CronBase {
 			case '22':
 				$message   = sprintf( '【定期ポスト】%sによく読まれたニュースはこちらです。', $yesterday_label );
 				$post_type = 'news';
-				$channel   = '#news';
+				$channel   = 'news';
 				break;
 			default:
 				return; // Do nothing.
@@ -97,8 +97,8 @@ class HotPost extends CronBase {
 			if ( function_exists( 'gianism_update_twitter_status' ) ) {
 				gianism_update_twitter_status( $message );
 			}
-			// Slackに投稿
-			hametuha_slack( $message, [], $channel );
+			// Discordに投稿
+			hametuha_discord( $channel, $message );
 		}
 	}
 

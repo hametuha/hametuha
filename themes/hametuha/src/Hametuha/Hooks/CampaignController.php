@@ -147,6 +147,6 @@ class CampaignController extends Singleton {
 		$user    = get_userdata( $user_id );
 		$message = _x( '公募「%1$s」に %3$s さんがサポーターとして参加されました %2$s', 'slack', 'hametuha' );
 		$message = sprintf( $message, $term->name, get_term_link( $term ), $user->display_name );
-		hametuha_slack( $message, [], '#magazine' );
+		hametuha_discord( 'magazine', $message );
 	}
 }
