@@ -177,15 +177,12 @@ add_filter( 'hashboard_dashboard_blocks', function ( $blocks ) {
 			'size'  => 1,
 		];
 	}
-	// Add slack if enabled.
-	if ( function_exists( 'hameslack_can_request_invitation' ) && hameslack_can_request_invitation( get_current_user_id() ) ) {
-		$blocks[] = [
-			'id'    => 'slack',
-			'title' => 'Slack登録',
-			'html'  => hameplate( 'templates/dashboard/block', 'slack', [], false ),
-			'size'  => 1,
-		];
-	}
+	$blocks[] = [
+		'id'    => 'discord',
+		'title' => 'Discord',
+		'html'  => hameplate( 'templates/dashboard/block', 'discord', [], false ),
+		'size'  => 1,
+	];
 	wp_enqueue_script( 'hametuha-hb-dashboard' );
 	return $blocks;
 } );

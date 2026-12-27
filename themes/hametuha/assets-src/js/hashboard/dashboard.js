@@ -2,7 +2,7 @@
  * Hametuha Dashboard - React version
  *
  * @handle hametuha-hb-dashboard
- * @deps wp-element, wp-api-fetch, wp-i18n, hametuha-loading-indicator, hametuha-toast, hb-components-post-list
+ * @deps wp-element, wp-api-fetch, wp-i18n, hametuha-loading-indicator, hb-components-post-list
  */
 
 const { createRoot, useState, useEffect } = wp.element;
@@ -10,7 +10,7 @@ const { __ } = wp.i18n;
 const { apiFetch } = wp;
 
 // Get hametuha theme components
-const { LoadingIndicator, toast } = wp.hametuha;
+const { LoadingIndicator } = wp.hametuha;
 
 // Get hashboard components
 const { PostList } = globalThis.hb?.components || {};
@@ -75,34 +75,6 @@ if ( notificationContainer ) {
 	createRoot( notificationContainer ).render(
 		<NotificationBlock link={ link } />
 	);
-}
-
-// Slack invitation button handler
-const slackButton = document.getElementById( 'slack-invitation' );
-if ( slackButton ) {
-	slackButton.addEventListener( 'click', async ( e ) => {
-		e.preventDefault();
-		slackButton.disabled = true;
-
-		try {
-			const response = await apiFetch( {
-				path: '/hameslack/v1/invitation/me',
-				method: 'POST',
-			} );
-
-			if ( toast && response.message ) {
-				toast( response.message, 'success' );
-			}
-		} catch ( error ) {
-			const message =
-				error?.message || __( 'エラーが発生しました。', 'hametuha' );
-			if ( toast ) {
-				toast( message, 'danger', __( 'エラー', 'hametuha' ) );
-			}
-		} finally {
-			slackButton.disabled = false;
-		}
-	} );
 }
 
 // Mount announcement post list
