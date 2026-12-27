@@ -558,11 +558,13 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 		if ( $author ) {
 			switch ( $group ) {
 				case 'profile':
+					// 前方一致だと、同じ文字で始まる別の作者（taka と takahashi）の分も数えてしまう。
+					// 末尾のスラッシュが無い URL と、2ページ目以降（/page/2/）は含める。
 					$filters[] = [
 						'fieldName'    => 'pagePath',
 						'stringFilter' => [
-							'matchType' => 'BEGINS_WITH',
-							'value'     => '/doujin/detail/' . $author->user_nicename,
+							'matchType' => 'FULL_REGEXP',
+							'value'     => '^/doujin/detail/' . preg_quote( $author->user_nicename ) . '(/.*)?$',
 						],
 					];
 					break;

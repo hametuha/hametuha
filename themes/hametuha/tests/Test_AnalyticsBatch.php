@@ -138,6 +138,26 @@ class Test_AnalyticsBatch extends WP_UnitTestCase {
 		$this->assertSame( 'date', $request['dimensions'][0]['name'] );
 		$this->assertGreaterThanOrEqual( 366, $request['limit'] );
 	}
+
+	/**
+	 * プロフィールの閲覧数に、同じ文字で始まる別の作者の分を含めない
+	 */
+	public function test_profile_path() {
+		$user_id = self::factory()->user->create( [ 'user_nicename' => 'taka' ] );
+		$request = $this->accessor( [] )->audiences_request( 'profile', '2026-11-01', '2026-11-30', $user_id );
+		$filter  = $request['dimensionFilter']['andGroup']['expressions'][1]['filter']['stringFilter'];
+		$this->assertSame( 'FULL_REGEXP', $filter['matchType'] );
+		foreach ( [
+			'/doujin/detail/taka'           => 1,
+			'/doujin/detail/taka/'          => 1,
+			'/doujin/detail/taka/page/2/'   => 1,
+			'/doujin/detail/takahashi/'     => 0,
+			'/doujin/detail/taka-hashi/'    => 0,
+			'/en/doujin/detail/taka/'       => 0,
+		] as $path => $expected ) {
+			$this->assertSame( $expected, preg_match( '#' . $filter['value'] . '#', $path ), $path );
+		}
+	}
 }
 
 /**
