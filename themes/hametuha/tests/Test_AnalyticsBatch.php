@@ -106,6 +106,38 @@ class Test_AnalyticsBatch extends WP_UnitTestCase {
 		$this->assertSame( 'customEvent:author', $request['dimensionFilter']['filter']['fieldName'] );
 		$this->assertSame( (string) $user_id, $request['dimensionFilter']['filter']['stringFilter']['value'] );
 	}
+
+	/**
+	 * 日ごとの期間で、行のない日だけが0になる
+	 */
+	public function test_fill_dates_daily() {
+		$this->assertSame( [
+			[ '2026/02/27', 3 ],
+			[ '2026/02/28', 0 ],
+			[ '2026/03/01', 5 ],
+		], $this->accessor( [] )->fill_dates( [ [ '20260301', '5' ], [ '20260227', '3' ] ], '2026-02-27', '2026-03-01' ) );
+	}
+
+	/**
+	 * 1年を超える期間は月ごとになり、開始月から終了月まで抜けない
+	 */
+	public function test_fill_dates_monthly() {
+		$filled = $this->accessor( [] )->fill_dates( [ [ '202512', '7' ], [ '202510', '9' ], [ '202701', '2' ] ], '2025-10-31', '2027-01-15' );
+		$this->assertCount( 16, $filled );
+		$this->assertSame( [ '2025/10', 9 ], $filled[0] );
+		$this->assertSame( [ '2025/11', 0 ], $filled[1] );
+		$this->assertSame( [ '2025/12', 7 ], $filled[2] );
+		$this->assertSame( [ '2027/01', 2 ], $filled[15] );
+	}
+
+	/**
+	 * 1年分の日ごとの行が、件数の上限で欠けない
+	 */
+	public function test_profile_limit() {
+		$request = $this->accessor( [] )->audiences_request( 'profile', '2024-01-01', '2024-12-31' );
+		$this->assertSame( 'date', $request['dimensions'][0]['name'] );
+		$this->assertGreaterThanOrEqual( 366, $request['limit'] );
+	}
 }
 
 /**

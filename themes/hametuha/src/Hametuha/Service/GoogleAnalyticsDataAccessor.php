@@ -107,6 +107,39 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 	}
 
 	/**
+	 * Fill missing dates of report with 0.
+	 *
+	 * GA4 は値のない日（月）の行を返さないので、期間内のすべての日を埋める。
+	 * 1年を超える期間は、proper_range_dimension() と同じく月ごとにする。
+	 *
+	 * @param array[] $rows  Rows of report. First column is date(Ymd) or yearMonth(Ym), and the last one is value.
+	 * @param string  $start Start date YYYY-MM-DD
+	 * @param string  $end   End date YYYY-MM-DD
+	 * @return array[] List of [ 'Y/m/d' or 'Y/m', value ].
+	 */
+	public function fill_dates( $rows, $start, $end ) {
+		$values = [];
+		foreach ( $rows as $row ) {
+			$values[ $row[0] ] = (int) end( $row );
+		}
+		$monthly = 'yearMonth' === $this->proper_range_dimension( $start, $end );
+		$date    = new \DateTime( $start, wp_timezone() );
+		if ( $monthly ) {
+			// 31日から1か月ずつ進めると月が飛ぶので、1日から始める。
+			$date->modify( 'first day of this month' );
+		}
+		$filled = [];
+		while ( $date->format( 'Y-m-d' ) <= $end ) {
+			$filled[] = [
+				$date->format( $monthly ? 'Y/m' : 'Y/m/d' ),
+				$values[ $date->format( $monthly ? 'Ym' : 'Ymd' ) ] ?? 0,
+			];
+			$date->modify( $monthly ? '+1 month' : '+1 day' );
+		}
+		return $filled;
+	}
+
+	/**
 	 * Get chronical popularity.
 	 *
 	 * @param $params
@@ -508,7 +541,8 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 						],
 					],
 				],
-				'limit'      => 20,
+				// 日ごとに最大366行。少ないと、閲覧の少ない日が欠けて0に見える。
+				'limit'      => 1000,
 			],
 		];
 		if ( ! array_key_exists( $group, $groups ) ) {

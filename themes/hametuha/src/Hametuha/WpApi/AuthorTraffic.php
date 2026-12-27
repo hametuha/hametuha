@@ -38,47 +38,6 @@ class AuthorTraffic extends Pattern\AnalyticsPattern {
 		if ( is_wp_error( $reports ) ) {
 			return $reports;
 		}
-		// Fill profile pv.
-		$profiles = [];
-		$result   = $reports['profile'];
-		if ( 'yearMonth' === $this->ga4->proper_range_dimension( $params['start'], $params['end'] ) ) {
-			list( $from_year, $from_month ) = explode( '-', $params['start'] );
-			list( $to_year, $to_month )     = explode( '-', $params['end'] );
-			foreach ( range( $from_year, $to_year ) as $y ) {
-				for ( $i = 1; $i <= 12; $i++ ) {
-					if ( $from_month < $i ) {
-						// skip
-						continue 1;
-					}
-					if ( sprintf( '%s%02d', $y, $i ) > sprintf( '%s%02d', $to_year, $to_month ) ) {
-						break 2;
-					}
-					$profiles[ sprintf( '%d/%02d', $y, $i ) ] = 0;
-				}
-			}
-			foreach ( $result as list( $date, $pv ) ) {
-				$date = preg_replace( '/(\d4)(\d2)/', '$1/$2', $date );
-				if ( isset( $profiles[ $date ] ) ) {
-					$profiles[ $date ] = (int) $pv;
-				}
-			}
-		} else {
-			$date = new \DateTime( $params['start'], wp_timezone() );
-			while ( $date->format( 'Y-m-d' ) <= $params['end'] ) {
-				$profiles[ $date->format( 'Y/m/d' ) ] = 0;
-				$date->add( new \DateInterval( 'P1D' ) );
-			}
-			foreach ( $result as list( $date, $pv ) ) {
-				$date = preg_replace( '/(\d{4})(\d{2})(\d{2})/', '$1/$2/$3', $date );
-				if ( isset( $profiles[ $date ] ) ) {
-					$profiles[ $date ] = (int) $pv;
-				}
-			}
-		}
-		$profiles_result = [];
-		foreach ( $profiles as $date => $pv ) {
-			$profiles_result[] = [ $date, $pv ];
-		}
 		$response = [
 			'start'        => $params['start'],
 			'end'          => $params['end'],
@@ -98,7 +57,7 @@ class AuthorTraffic extends Pattern\AnalyticsPattern {
 				}
 				return [ $author, $contributor, $row[ count( $row ) - 1 ] ];
 			}, $reports['referrer'] ),
-			'profiles'     => $profiles_result,
+			'profiles'     => $this->ga4->fill_dates( $reports['profile'], $params['start'], $params['end'] ),
 		];
 
 		return new \WP_REST_Response( $response, 200 );
