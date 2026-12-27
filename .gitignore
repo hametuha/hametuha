@@ -93,3 +93,6 @@ mysql_data/
 # ローカル専用の wp-cli 設定（本番への接続先などを含む）
 wp-cli.local.yml
 .lighthouseci/
+
+# Obsidian（design/*.canvas を開くために使う。設定は各自のもの）
+/.obsidian/

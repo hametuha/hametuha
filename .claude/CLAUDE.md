@@ -23,6 +23,7 @@ hametuha/ (リポジトリルート)
 ├── plugins/         # プラグイン（composer管理、.gitignore）
 │   ├── hamelp/      # このプラグインだけcomposerではなく、単体のGitリポジトリとして一時的に管理
 ├── uploads/         # アップロード（.gitignore）
+├── design/          # 設計資料（サイト構造図など）
 ├── docker/          # Docker設定ファイル
 │   ├── nginx/
 │   │   └── default.conf
@@ -31,6 +32,15 @@ hametuha/ (リポジトリルート)
 ├── composer.json
 └── .gitignore
 ```
+
+## 設計資料（design/）
+
+サイトの設計に関する資料は `design/` に置く。導線・メニュー・ページ構成を変えるときは、着手前に読む。
+
+- `design/SiteStructure.canvas` — サイト構造図。どんなページがあり、どうつながっているかをコンテンツの単位で書いたもの
+  - Obsidian の Canvas 形式。人はリポジトリのルートを Obsidian の保管庫として開いて見る（`.obsidian/` は各自の設定なので `.gitignore` 済み）
+  - 中身は JSON（`nodes` がページ、`edges` がつながり）なので、エージェントはそのまま読める
+  - 手で書いた図なので、実装とずれていることがある。食い違ったらコードと本番の表示を正とし、図の直しを提案する
 
 ## 主な機能
 
