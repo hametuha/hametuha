@@ -35,12 +35,12 @@ class ListQuery extends QueryHighJack {
 	 * @var array
 	 */
 	protected $rewrites = [
-		'^your/lists/?$'                      => 'index.php?my-content=lists&post_type=lists&post_status=publish,private,future&author=0',
-		'^your/lists/paged/([0-9]+)/?$'       => 'index.php?my-content=lists&post_type=lists&post_status=publish,private,future&paged=$matches[1]&author=0',
-		'^lists/by/([^/]+)/?$'                => 'index.php?author_name=$matches[1]&post_type=lists&post_status=publish',
-		'^lists/by/([^/]+)/paged/([0-9]+)/?$' => 'index.php?author_name=$matches[1]&post_type=lists&post_status=publish&paged=$matches[2]',
-		'^recommends/?$'                      => 'index.php?my-content=recommends&post_type=lists&post_status=publish',
-		'^recommends/paged/([0-9]+)/?$'       => 'index.php?my-content=recommends&post_type=lists&post_status=publish&paged=$matches[1]',
+		'^your/lists/?$'                       => 'index.php?my-content=lists&post_type=lists&post_status=publish,private,future&author=0',
+		'^your/lists/paged?/([0-9]+)/?$'       => 'index.php?my-content=lists&post_type=lists&post_status=publish,private,future&paged=$matches[1]&author=0',
+		'^lists/by/([^/]+)/?$'                 => 'index.php?author_name=$matches[1]&post_type=lists&post_status=publish',
+		'^lists/by/([^/]+)/paged?/([0-9]+)/?$' => 'index.php?author_name=$matches[1]&post_type=lists&post_status=publish&paged=$matches[2]',
+		'^recommends/?$'                       => 'index.php?my-content=recommends&post_type=lists&post_status=publish',
+		'^recommends/paged?/([0-9]+)/?$'       => 'index.php?my-content=recommends&post_type=lists&post_status=publish&paged=$matches[1]',
 	];
 
 	/**
