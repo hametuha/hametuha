@@ -232,6 +232,26 @@ else :
 				</p>
 			</div>
 
+			<?php if ( $winners = hametuha_joint_review_winners( 5 ) ) : ?>
+				<div class="col-12 col-sm-4 front-page-widget mb-5 mb-sm-0">
+					<h2>
+						<?php esc_html_e( '合評会の優勝作品', 'hametuha' ); ?>
+					</h2>
+					<ul class="post-list">
+						<?php
+						foreach ( $winners as $post ) {
+							setup_postdata( $post );
+							get_template_part( 'parts/loop', 'front' );
+						}
+						wp_reset_postdata();
+						?>
+					</ul>
+					<p>
+						<a href="<?php echo esc_url( get_term_link( 'joint-review-winner', 'qualification' ) ); ?>" class="btn btn-outline-secondary w-100">もっと見る</a>
+					</p>
+				</div>
+			<?php endif; ?>
+
 			<div class="col-12 col-sm-4 front-page-widget mb-5 mb-sm-0">
 				<h2>
 					<?php esc_html_e( '完結済み', 'hametuha' ); ?>
