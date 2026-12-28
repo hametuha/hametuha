@@ -18,7 +18,7 @@
 
 ## 開発
 
-[CLAUDE.md](./CLAUDE.md)を読んでください。
+[CLAUDE.md](./.claude/CLAUDE.md)を読んでください。
 
 ## ライセンス
 
