@@ -47,7 +47,7 @@ function hametuha_author_name( $post = null ) {
  * @return string
  */
 function hametuha_author_url( $user_id ) {
-	return home_url( sprintf( 'doujin/detail/%s', get_the_author_meta( 'user_nicename', $user_id ) ) );
+	return home_url( sprintf( 'doujin/detail/%s/', get_the_author_meta( 'user_nicename', $user_id ) ) );
 }
 
 /**

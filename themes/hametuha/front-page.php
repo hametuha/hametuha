@@ -201,7 +201,7 @@ else :
 						?>
 					</ul>
 					<p>
-						<a href="<?php echo $url; ?>" class="btn btn-outline-secondary w-100">もっと見る</a>
+						<a href="<?php echo esc_url( $url ); ?>" class="btn btn-outline-secondary w-100">もっと見る</a>
 					</p>
 				</div>
 				<?php
@@ -228,33 +228,29 @@ else :
 					?>
 				</ul>
 				<p>
-					<a href="<?php echo $url; ?>" class="btn btn-outline-secondary w-100">もっと見る</a>
+					<a href="<?php echo esc_url( add_query_arg( 'rating', 4, hametuha_posts_page_url() ) ); ?>" class="btn btn-outline-secondary w-100">もっと見る</a>
 				</p>
 			</div>
 
-			<div class="col-12 col-sm-4 front-page-widget mb-5 mb-sm-0">
-				<h2>
-					<?php esc_html_e( 'サクッと読める短編', 'hametuha' ); ?>
-				</h2>
-				<ul class="post-list">
-					<?php
-					$sub_query = new WP_Query( [
-						'post_type'          => 'post',
-						'post_status'        => 'publish',
-						'posts_per_page'     => 5,
-						'length'             => 'short',
-						'author_not_flagged' => 'spam',
-					] );
-					while ( $sub_query->have_posts() ) {
-						$sub_query->the_post();
-						get_template_part( 'parts/loop', 'front' );
-					}
-					?>
-				</ul>
-				<p>
-					<a href="<?php echo $url; ?>" class="btn btn-outline-secondary w-100">もっと見る</a>
-				</p>
-			</div>
+			<?php if ( $winners = hametuha_joint_review_winners( 5 ) ) : ?>
+				<div class="col-12 col-sm-4 front-page-widget mb-5 mb-sm-0">
+					<h2>
+						<?php esc_html_e( '合評会の優勝作品', 'hametuha' ); ?>
+					</h2>
+					<ul class="post-list">
+						<?php
+						foreach ( $winners as $post ) {
+							setup_postdata( $post );
+							get_template_part( 'parts/loop', 'front' );
+						}
+						wp_reset_postdata();
+						?>
+					</ul>
+					<p>
+						<a href="<?php echo esc_url( get_term_link( 'joint-review-winner', 'qualification' ) ); ?>" class="btn btn-outline-secondary w-100">もっと見る</a>
+					</p>
+				</div>
+			<?php endif; ?>
 
 			<div class="col-12 col-sm-4 front-page-widget mb-5 mb-sm-0">
 				<h2>
@@ -280,7 +276,7 @@ else :
 					?>
 				</ul>
 				<p>
-					<a href="<?php echo $url; ?>" class="btn btn-outline-secondary w-100">もっと見る</a>
+					<a href="<?php echo esc_url( home_url( '/series/finished/' ) ); ?>" class="btn btn-outline-secondary w-100">もっと見る</a>
 				</p>
 			</div>
 
