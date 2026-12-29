@@ -107,12 +107,55 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 	}
 
 	/**
+	 * Fill missing dates of report with 0.
+	 *
+	 * GA4 は値のない日（月）の行を返さないので、期間内のすべての日を埋める。
+	 * 1年を超える期間は、proper_range_dimension() と同じく月ごとにする。
+	 *
+	 * @param array[] $rows  Rows of report. First column is date(Ymd) or yearMonth(Ym), and the last one is value.
+	 * @param string  $start Start date YYYY-MM-DD
+	 * @param string  $end   End date YYYY-MM-DD
+	 * @return array[] List of [ 'Y/m/d' or 'Y/m', value ].
+	 */
+	public function fill_dates( $rows, $start, $end ) {
+		$values = [];
+		foreach ( $rows as $row ) {
+			$values[ $row[0] ] = (int) end( $row );
+		}
+		$monthly = 'yearMonth' === $this->proper_range_dimension( $start, $end );
+		$date    = new \DateTime( $start, wp_timezone() );
+		if ( $monthly ) {
+			// 31日から1か月ずつ進めると月が飛ぶので、1日から始める。
+			$date->modify( 'first day of this month' );
+		}
+		$filled = [];
+		while ( $date->format( 'Y-m-d' ) <= $end ) {
+			$filled[] = [
+				$date->format( $monthly ? 'Y/m' : 'Y/m/d' ),
+				$values[ $date->format( $monthly ? 'Ym' : 'Ymd' ) ] ?? 0,
+			];
+			$date->modify( $monthly ? '+1 month' : '+1 day' );
+		}
+		return $filled;
+	}
+
+	/**
 	 * Get chronical popularity.
 	 *
 	 * @param $params
 	 * @return array
 	 */
 	public function chronic_popularity( $params ) {
+		return $this->fetch( $this->chronic_popularity_request( $params ) );
+	}
+
+	/**
+	 * Build request for chronical popularity.
+	 *
+	 * @param array $params Parameters.
+	 * @return array
+	 */
+	public function chronic_popularity_request( $params ) {
 		$dimensions = [];
 		$params     = $this->parse_args( $params );
 		// Default dimension.
@@ -166,7 +209,7 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 		if ( 0 < $params['offset'] ) {
 			$request['offset'] = $params['offset'];
 		}
-		return $this->fetch( $request );
+		return $request;
 	}
 
 	/**
@@ -176,6 +219,16 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 	 * @return array[]|\WP_Error
 	 */
 	public function popular_posts( $params = [] ) {
+		return $this->fetch( $this->popular_posts_request( $params ) );
+	}
+
+	/**
+	 * Build request for popular posts.
+	 *
+	 * @param array $params Parameters.
+	 * @return array
+	 */
+	public function popular_posts_request( $params = [] ) {
 		$params     = $this->parse_args( $params );
 		$dimensions = $this->posts_dimensions();
 		$request    = [
@@ -227,7 +280,7 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 		if ( 0 < $params['offset'] ) {
 			$request['offset'] = $params['offset'];
 		}
-		return $this->fetch( $request );
+		return $request;
 	}
 
 	/**
@@ -241,25 +294,59 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 		if ( is_null( $this->ga ) ) {
 			return [];
 		}
-		$result = $this->ga->ga4_get_report( $request, function ( $row ) {
-			// Flatten result row.
-			$filtered = [];
-			foreach ( [ 'dimensionValues', 'metricValues' ] as $key ) {
-				if ( ! isset( $row[ $key ] ) ) {
-					continue;
-				}
-				foreach ( $row[ $key ] as $value ) {
-					$filtered[] = $value['value'];
-				}
-			}
-			return $filtered;
-		} );
+		$result = $this->ga->ga4_get_report( $request, [ $this, 'flatten_row' ] );
 		if ( is_wp_error( $result ) ) {
 			// This is error. Save log.
 			error_log( $result->get_error_message() );
 			return [];
 		}
 		return $result;
+	}
+
+	/**
+	 * Get multiple reports at once.
+	 *
+	 * 1回の通信でまとめて取るので、fetch() を繰り返すより速い。
+	 * 1件でも失敗すると全体が失敗し、fetch() と同じくログに残してすべて空にする。
+	 *
+	 * @param array<string, array|\WP_Error> $requests Requests built by *_request() methods.
+	 * @return array<string, array[]>|\WP_Error Reports with the same keys. WP_Error if any of the requests is invalid.
+	 */
+	public function fetch_all( array $requests ) {
+		foreach ( $requests as $request ) {
+			if ( is_wp_error( $request ) ) {
+				return $request;
+			}
+		}
+		$empty = array_fill_keys( array_keys( $requests ), [] );
+		if ( is_null( $this->ga ) ) {
+			return $empty;
+		}
+		$results = $this->ga->ga4_batch_get_reports( $requests, [ $this, 'flatten_row' ] );
+		if ( is_wp_error( $results ) ) {
+			error_log( $results->get_error_message() );
+			return $empty;
+		}
+		return $results;
+	}
+
+	/**
+	 * Flatten a row of report to the list of dimensions and metrics.
+	 *
+	 * @param array $row Row of report.
+	 * @return string[]
+	 */
+	public function flatten_row( $row ) {
+		$filtered = [];
+		foreach ( [ 'dimensionValues', 'metricValues' ] as $key ) {
+			if ( ! isset( $row[ $key ] ) ) {
+				continue;
+			}
+			foreach ( $row[ $key ] as $value ) {
+				$filtered[] = $value['value'];
+			}
+		}
+		return $filtered;
 	}
 
 	/**
@@ -341,11 +428,26 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 	 * @return array[]|\WP_Error
 	 */
 	public function audiences( $group, $start, $end, $author_id = 0 ) {
+		$request = $this->audiences_request( $group, $start, $end, $author_id );
+		return is_wp_error( $request ) ? $request : $this->fetch( $request );
+	}
+
+	/**
+	 * Build request for audience data.
+	 *
+	 * @see self::audiences()
+	 * @param string $group     Group of Audience.
+	 * @param string $start     Start date YYYY-MM-DD
+	 * @param string $end       End date YYYY-MM-DD
+	 * @param int    $author_id Author ID. If 0, all authors.
+	 * @return array|\WP_Error
+	 */
+	public function audiences_request( $group, $start, $end, $author_id = 0 ) {
 		$author = null;
 		if ( $author_id ) {
 			$author = get_userdata( $author_id );
 			if ( ! $author ) {
-				return new \WP_Error( 'user_not_found', __( '指定された作者は存在しません。', 'hametuha' ) );
+				return new \WP_Error( 'user_not_found', __( '指定された作者は存在しません。', 'hametuha' ), [ 'status' => 404 ] );
 			}
 		}
 		$request = [
@@ -362,11 +464,10 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 			],
 			'orderBys'   => [
 				[
-					'dimension' => [
-						'dimensionName' => 'sessions',
-						'orderType'     => 'NUMERIC',
+					'metric' => [
+						'metricName' => 'sessions',
 					],
-					'desc'      => true,
+					'desc'   => true,
 				],
 			],
 			'limit'      => 100,
@@ -440,7 +541,8 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 						],
 					],
 				],
-				'limit'      => 20,
+				// 日ごとに最大366行。少ないと、閲覧の少ない日が欠けて0に見える。
+				'limit'      => 1000,
 			],
 		];
 		if ( ! array_key_exists( $group, $groups ) ) {
@@ -456,11 +558,13 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 		if ( $author ) {
 			switch ( $group ) {
 				case 'profile':
+					// 前方一致だと、同じ文字で始まる別の作者（taka と takahashi）の分も数えてしまう。
+					// 末尾のスラッシュが無い URL と、2ページ目以降（/page/2/）は含める。
 					$filters[] = [
 						'fieldName'    => 'pagePath',
 						'stringFilter' => [
-							'matchType' => 'BEGINS_WITH',
-							'value'     => '/doujin/detail/' . $author->user_nicename,
+							'matchType' => 'FULL_REGEXP',
+							'value'     => '^/doujin/detail/' . preg_quote( $author->user_nicename ) . '(/.*)?$',
 						],
 					];
 					break;
@@ -482,7 +586,7 @@ class GoogleAnalyticsDataAccessor extends Singleton {
 		if ( ! empty( $filters ) ) {
 			$request['dimensionFilter'] = $this->convert_filters( $filters );
 		}
-		return $this->fetch( $request );
+		return $request;
 	}
 
 	/**

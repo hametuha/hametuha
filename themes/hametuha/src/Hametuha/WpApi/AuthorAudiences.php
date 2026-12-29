@@ -37,14 +37,18 @@ class AuthorAudiences extends Pattern\AnalyticsPattern {
 		}
 		$start    = $request['from'];
 		$end      = $request['to'];
-		$response = [];
+		$requests = [];
 		foreach ( [
 			'gender',
 			'new',
 			'generation',
 			'region',
 		] as $key ) {
-			$response[ $key ] = $this->ga4->audiences( $key, $start, $end, $user_id );
+			$requests[ $key ] = $this->ga4->audiences_request( $key, $start, $end, $user_id );
+		}
+		$response = $this->ga4->fetch_all( $requests );
+		if ( is_wp_error( $response ) ) {
+			return $response;
 		}
 		return new \WP_REST_Response( $response, 200 );
 	}
