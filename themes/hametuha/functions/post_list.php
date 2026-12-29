@@ -15,8 +15,7 @@
 function hametuha_recent_posts( $limit = 5, $post_type = 'post', $period = 90 ) {
 	$date = new DateTime( 'now', new DateTimeZone( wp_timezone_string() ) );
 	$date->sub( new DateInterval( 'P' . $period . 'D' ) );
-	$posts   = [];
-	$query   = new WP_Query( [
+	$query = new WP_Query( [
 		'post_type'          => $post_type,
 		'post_status'        => 'publish',
 		'posts_per_page'     => $limit * 5,
@@ -31,19 +30,58 @@ function hametuha_recent_posts( $limit = 5, $post_type = 'post', $period = 90 ) 
 		],
 		'author_not_flagged' => 'spam',
 	] );
-	$already = [];
-	foreach ( $query->posts as $post ) {
-		if ( in_array( $post->post_author, $already, true ) ) {
+
+	return hametuha_one_post_per_author( $query->posts, $limit );
+}
+
+/**
+ * 投稿の配列から、作者1人につき先頭の1本だけを残す
+ *
+ * SQL の GROUP BY で絞ると重いので、多めに取ってから PHP で間引く。
+ *
+ * @param WP_Post[] $posts 並び替え済みの投稿
+ * @param int       $limit 残す本数
+ *
+ * @return WP_Post[]
+ */
+function hametuha_one_post_per_author( $posts, $limit = 5 ) {
+	$picked = [];
+	foreach ( $posts as $post ) {
+		if ( isset( $picked[ $post->post_author ] ) ) {
 			continue;
 		}
-		$already[] = $post->post_author;
-		$posts[]   = $post;
-		if ( count( $posts ) >= $limit ) {
+		$picked[ $post->post_author ] = $post;
+		if ( count( $picked ) >= $limit ) {
 			break;
 		}
 	}
 
-	return $posts;
+	return array_values( $picked );
+}
+
+/**
+ * 合評会の優勝作品を、新しい順に作者の重複なく取得する
+ *
+ * @param int $limit
+ *
+ * @return WP_Post[]
+ */
+function hametuha_joint_review_winners( $limit = 5 ) {
+	$query = new WP_Query( [
+		'post_type'      => 'post',
+		'post_status'    => 'publish',
+		'posts_per_page' => $limit * 5,
+		'no_found_rows'  => true,
+		'tax_query'      => [
+			[
+				'taxonomy' => 'qualification',
+				'field'    => 'slug',
+				'terms'    => 'joint-review-winner',
+			],
+		],
+	] );
+
+	return hametuha_one_post_per_author( $query->posts, $limit );
 }
 
 /**
