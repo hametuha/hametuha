@@ -162,6 +162,71 @@ function hametuha_canonical( $url ) {
 }
 
 /**
+ * 独自のクエリ変数で作っている一覧かどうか
+ *
+ * WordPress からは is_home() や投稿タイプのアーカイブに見えるので、
+ * 条件分岐タグだけで URL を決めると別のページを指してしまう（#573）。
+ * リライトルールを足したら、そのクエリ変数をここにも足す。
+ *
+ * @return bool
+ */
+function hametuha_is_custom_archive() {
+	$vars = [
+		'api_class', // プロフィールなど（Rest）
+		'ranking',
+		'reviewed_as',
+		'reaction',
+		'meta_filter', // 電子書籍
+		'my-content', // 編集部おすすめ・自分のリスト
+		'is_finished', // 完結済み作品
+		'idea_type',
+	];
+	foreach ( $vars as $var ) {
+		if ( get_query_var( $var ) ) {
+			return true;
+		}
+	}
+	// 0 が有効な値のもの（執筆者検索・自分のレビュー）
+	foreach ( [ 'profile_name', 'reviewer' ] as $var ) {
+		if ( is_numeric( get_query_var( $var ) ) ) {
+			return true;
+		}
+	}
+	// 投稿タイプごとの作者別一覧（/series/by/〇〇/ など）
+	return is_post_type_archive() && is_author();
+}
+
+/**
+ * 表示中の一覧ページの正規 URL を返す
+ *
+ * canonical と og:url の両方で使う。ページ番号は含まない。
+ *
+ * @return string 一覧でなければ空文字
+ */
+function hametuha_archive_url() {
+	global $wp;
+	if ( is_404() || is_search() || is_front_page() || is_singular() || get_query_var( 'hashboard' ) ) {
+		return '';
+	}
+	$url = '';
+	if ( hametuha_is_custom_archive() ) {
+		// リライトルールで作った URL なので、パスがそのまま正規の URL になる。
+		$path = preg_replace( '#/paged?/\d+$#', '', trim( (string) $wp->request, '/' ) );
+		$url  = $path ? home_url( trailingslashit( $path ) ) : '';
+	} elseif ( is_post_type_archive() ) {
+		$post_types = (array) get_query_var( 'post_type' );
+		$url        = get_post_type_archive_link( reset( $post_types ) );
+	} elseif ( is_category() || is_tag() || is_tax() ) {
+		$url = get_term_link( get_queried_object() );
+	} elseif ( is_author() ) {
+		$url = get_author_posts_url( get_queried_object_id() );
+	} elseif ( is_home() ) {
+		$url = hametuha_posts_page_url();
+	}
+	return is_string( $url ) ? $url : '';
+}
+
+/**
  * JetpackのOGPを消す
  *
  * @action wp_head
@@ -203,22 +268,22 @@ add_action( 'wp_head', function () {
 		$desc  = $page->post_excerpt;
 		$image = wp_get_attachment_image_src( get_post_thumbnail_id( $page->ID ), 'full' )[0];
 	} elseif ( 'kdp' === get_query_var( 'meta_filter' ) ) {
-		$url   = home_url( '/kdp/' );
 		$desc  = '破滅派初の電子書籍はAmazonのKindleで入手できます。';
 		$image = get_stylesheet_directory_uri() . '/assets/img/jumbotron/kdp.jpg';
 	} elseif ( is_author() ) {
 		global $wp_query;
 		$user   = get_userdata( $wp_query->query_vars['author'] );
 		$type   = 'profile';
-		$url    = get_author_posts_url( $user->ID, $user->user_nice_name );
 		$image  = preg_replace( "/^.*src=[\"']([^\"']+)[\"'].*$/", '$1', get_avatar( $user->ID, 300 ) );
 		$desc   = str_replace( "\n", '', get_user_meta( $user->ID, 'description', true ) );
 		$author = '<meta property="profile:username" content="' . $user->user_login . '" />';
 	} elseif ( is_singular() ) {
-		$post   = get_queried_object();
-		$url    = get_permalink( $post );
-		$desc   = get_the_excerpt( $post );
-		$author = '<meta property="article:author" content="' . get_author_posts_url( $post->post_author ) . '" />';
+		$post = get_queried_object();
+		$url  = get_permalink( $post );
+		$desc = get_the_excerpt( $post );
+		// 投稿権限のない人（掲示板の投稿者など）はプロフィールページが404になる。
+		$author_url = user_can( $post->post_author, 'edit_posts' ) ? hametuha_author_url( $post->post_author ) : get_author_posts_url( $post->post_author );
+		$author     = '<meta property="article:author" content="' . esc_url( $author_url ) . '" />';
 		if ( $screen_name = get_user_meta( $post->post_author, 'twitter', true ) ) {
 			$creator = '@' . $screen_name;
 		}
@@ -267,14 +332,11 @@ add_action( 'wp_head', function () {
 		}
 	} elseif ( is_tax() || is_category() || is_tag() ) {
 		$term = get_queried_object();
-		$url  = get_term_link( $term );
 		$desc = $term->description;
 	} elseif ( is_ranking() ) {
-		$url   = home_url( $_SERVER['REQUEST_URI'] );
 		$image = get_stylesheet_directory_uri() . '/assets/img/jumbotron/ranking.jpg';
 	} elseif ( is_post_type_archive() ) {
 		$post_obj = get_post_type_object( get_query_var( 'post_type' ) ?: 'post' );
-		$url      = get_post_type_archive_link( get_post_type() );
 		$desc     = $post_obj->description ?: '';
 		$path     = '/assets/img/jumbotron/' . get_post_type() . '.jpg';
 		if ( file_exists( get_stylesheet_directory() . $path ) ) {
@@ -286,18 +348,17 @@ add_action( 'wp_head', function () {
 			$ogp    = $class_name::get_instance()->ogp( compact( 'image', 'title', 'url', 'type', 'desc', 'card', 'author' ) );
 			$image  = $ogp['image'];
 			$title  = $ogp['title'];
-			$url    = $ogp['url'];
 			$type   = $ogp['type'];
 			$desc   = $ogp['desc'];
 			$card   = $ogp['card'];
 			$author = $ogp['author'];
 		}
-		$url = home_url( trailingslashit( explode( '?', $_SERVER['REQUEST_URI'] )[0] ) );
 	} elseif ( is_home() ) {
-		$url  = hametuha_posts_page_url();
 		$desc = '破滅派の新着投稿一覧です。';
-	} else {
-		$url = home_url( trailingslashit( explode( '?', $_SERVER['REQUEST_URI'] )[0] ) );
+	}
+	if ( ! $url ) {
+		// 一覧は canonical と同じ URL にする。404などはアクセスされた URL のまま。
+		$url = hametuha_archive_url() ?: home_url( trailingslashit( explode( '?', $_SERVER['REQUEST_URI'] )[0] ) );
 	}
 	$desc  = esc_attr( str_replace( "\n", '', $desc ) );
 	$image = str_replace( '://s.', '://', $image );
@@ -390,33 +451,30 @@ add_filter( 'wp_robots', function ( $robots ) {
  * 2. rel=prev, rel=next を出力
  */
 add_action( 'wp_head', function () {
-	// ダッシュボード（hashboard）は is_home() 扱いになり、新着一覧の URL が出てしまうので除く。
-	if ( is_front_page() || get_query_var( 'hashboard' ) ) {
+	global $wp_query;
+	$url = hametuha_archive_url();
+	if ( ! $url ) {
 		return;
 	}
-	$paged = get_query_var( 'paged' );
-	$url   = '';
-	if ( is_post_type_archive() ) {
-		$url = get_post_type_archive_link( get_query_var( 'post_type' ) );
-	} elseif ( is_category() || is_tag() || is_tax() ) {
-		$url = get_term_link( get_queried_object() );
-	} elseif ( is_author() ) {
-		$url = get_author_posts_url( get_queried_object_id() );
-	} elseif ( is_home() ) {
-		$url = hametuha_posts_page_url();
-	}
-	if ( ! $url || is_wp_error( $url ) ) {
-		return;
-	}
+	$paged = (int) get_query_var( 'paged' );
 	// If paged, add page number.
 	if ( 1 < $paged ) {
 		$url = sprintf( '%s/page/%d/', untrailingslashit( $url ), $paged );
 	}
-	printf( '<link rel="canonical" href="%s" />', esc_url( $url ) );
+	echo hametuha_canonical( $url );
+	// ページ送りのないページでは prev, next を出さない。
+	if ( get_query_var( 'api_class' ) || is_ranking( 'top' ) || is_ranking( 'last_week' ) ) {
+		return;
+	}
+	$max_page = (int) $wp_query->max_num_pages;
+	if ( is_ranking() ) {
+		// ランキングは表示するページ数に上限がある。
+		$max_page = min( $max_page, hametuha_ranking_max_pagenum( $wp_query ) );
+	}
 	// prev, next.
 	foreach ( [
-		'next' => get_next_posts_page_link( 0 ),
-		'prev' => ( get_query_var( 'paged' ) > 1 ) ? get_previous_posts_page_link() : false,
+		'next' => max( 1, $paged ) < $max_page ? get_next_posts_page_link() : false,
+		'prev' => 1 < $paged ? get_previous_posts_page_link() : false,
 	] as $key => $link ) {
 		if ( $link ) {
 			$link = explode( '?', $link )[0];
