@@ -57,7 +57,13 @@
 		// 画像の解除
 		$picker.on( 'click', '.button', function ( e ) {
 			e.preventDefault();
-			$img.attr( 'src', $img.attr( 'data-src' ) );
+			const defaultSrc = new URL(
+				$img.attr( 'data-src' ),
+				window.location.href
+			);
+			if ( [ 'http:', 'https:' ].includes( defaultSrc.protocol ) ) {
+				$img.attr( 'src', defaultSrc.href );
+			}
 			$picker.find( 'input' ).val( '' );
 			$picker.find( 'p' ).effect( 'highlight' );
 		} );

@@ -110,5 +110,7 @@ $( document ).on( 'click', '.user-picker__link', function ( e ) {
 				$( notActive ).parent( 'li' ).remove();
 			} );
 	}
-	$( $container.attr( 'data-target' ) ).val( ids.join( ',' ) );
+	$( document )
+		.find( $container.attr( 'data-target' ) )
+		.val( ids.join( ',' ) );
 } );
