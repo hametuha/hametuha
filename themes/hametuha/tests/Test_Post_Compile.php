@@ -340,6 +340,50 @@ class Test_Post_Compile extends WP_UnitTestCase {
 	}
 
 	/**
+	 * 本文の HTML エンティティが実体に戻ること。
+	 *
+	 * @dataProvider entity_provider
+	 *
+	 * @param string $html     変換前。
+	 * @param string $expected 変換後の本文。
+	 */
+	public function test_entities_are_decoded( $html, $expected ) {
+		$this->assertSame( '<ParaStyle:Normal>' . $expected, $this->convert( $html ) );
+	}
+
+	/**
+	 * @return array[]
+	 */
+	public function entity_provider() {
+		return [
+			'メールの引用（#11408 の形）' => [ 'π &gt; <u>3.14</u> &gt; ...', 'π > <CharStyle:Underline>3.14<CharStyle:> > ...' ],
+			'アンパサンドと引用符'         => [ '&quot;A&amp;B&quot; &#039;C&apos;', '"A&B" \'C\'' ],
+			'ノーブレークスペース'         => [ 'A&nbsp;B', "A\u{00A0}B" ],
+			'数値参照'                     => [ '&#8212;&#x2014;', '——' ],
+			'二重エンコードは1段だけ戻る'  => [ '&amp;gt;', '&gt;' ],
+			'エンティティでない &'         => [ 'a&b; R&D', 'a&b; R&D' ],
+			// `<` のエスケープ規則が未確認のため、現状仕様として残す。
+			'&lt; は残る'                  => [ '&lt;p&gt;と&#60;', '&lt;p>と&#60;' ],
+		];
+	}
+
+	/**
+	 * ルビの読みに含まれる &gt; がタグを途中で閉じないこと。
+	 */
+	public function test_entity_in_ruby_does_not_close_tag() {
+		$result = $this->convert( '<ruby>大<rt>A&gt;B&amp;C</rt></ruby>' );
+		$this->assertStringContainsString( '<cRubyString:A&gt;B&C>大', $result );
+	}
+
+	/**
+	 * 脚注の &lt; が InDesign のタグの開始にならないこと。
+	 */
+	public function test_footernote_lt_does_not_open_tag() {
+		$result = $this->footernote_text( '本文<small class="footernote-ref">a &lt;b&gt; &amp; c</small>' );
+		$this->assertStringContainsString( 'a &lt;b> & c', $result );
+	}
+
+	/**
 	 * リンクがアンカーテキスト＋脚注参照マーカーへ変換されること。
 	 */
 	public function test_link_becomes_footernote_ref() {
