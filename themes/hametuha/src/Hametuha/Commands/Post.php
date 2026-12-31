@@ -466,6 +466,8 @@ class Post extends Command {
 		$content = preg_replace( '#<span([^>]*?>)(.*?)</span>#u', '$2', $content );
 		// 変換しきれなかった HTML タグを落とす（安全網）。
 		$content = $this->strip_unconverted_html( $content );
+		// 先に戻すと &lt;p&gt; が <p> になり安全網に削られるため、必ず安全網の後で行う。
+		$content = $this->decode_entities( $content );
 		// Add normal style.
 		return implode( "\n", array_map( function ( $line ) {
 			if ( 0 === strpos( $line, '<ParaStyle' ) ) {
@@ -527,6 +529,26 @@ class Post extends Command {
 			},
 			$content
 		);
+	}
+
+	/**
+	 * HTML エンティティを実体へ戻す。
+	 *
+	 * `<` と `\` は InDesign に構文として読まれうる。リテラルとしての書き方を
+	 * 公式資料で確認できていないため、取り込みエラーを避けてエンティティのまま残す。
+	 * ルビの読みなどタグの属性値の中では、タグを閉じてしまう `>` も残す。
+	 *
+	 * @param string $content 変換対象。
+	 * @return string エンティティを戻した文字列。
+	 */
+	protected function decode_entities( $content ) {
+		return preg_replace_callback( '#<[^>]*>|[^<]+#u', function ( $matches ) {
+			$keep = '<' === $matches[0][0] ? [ '<', '\\', '>' ] : [ '<', '\\' ];
+			return preg_replace_callback( '/&(?:[a-z][a-z0-9]*|#[0-9]+|#x[0-9a-f]+);/i', function ( $entity ) use ( $keep ) {
+				$char = html_entity_decode( $entity[0], ENT_QUOTES | ENT_HTML5, 'UTF-8' );
+				return in_array( $char, $keep, true ) ? $entity[0] : $char;
+			}, $matches[0] );
+		}, $content );
 	}
 
 	/**
@@ -595,7 +617,7 @@ class Post extends Command {
 			// 未変換の HTML タグ（<p> 等）を除去。InDesign タグ（CharStyle/ParaStyle 等）は残す。
 			$item = $this->strip_unconverted_html( $item );
 			// エンティティを実体へ戻し、空白・改行を整理。
-			$item = trim( preg_replace( '#\s+#u', ' ', html_entity_decode( $item, ENT_QUOTES, 'UTF-8' ) ) );
+			$item = trim( preg_replace( '#\s+#u', ' ', $this->decode_entities( $item ) ) );
 			if ( '' === $item ) {
 				continue;
 			}
