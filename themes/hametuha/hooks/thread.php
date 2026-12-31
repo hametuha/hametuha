@@ -126,19 +126,18 @@ add_action( 'hamethread_new_thread_inserted', function ( $post_id, WP_REST_Reque
 	if ( $request->get_param( 'post_as_anonymous' ) && ( $anonymous = hametuha_get_anonymous_user() ) && (int) $post->post_author === $anonymous->ID ) {
 		update_post_meta( $post->ID, '_anonymous_author', get_current_user_id() );
 	}
-	// Send slack notification.
+	// 編集部に通知する
 	if ( $request->get_param( 'notify_to_editor' ) ) {
-		do_action( 'hameslack', '掲示板に書き込みがありました。', [
-			[
-				'fallback'    => get_the_title( $post ),
-				'title'       => get_the_title( $post ),
-				'title_link'  => get_permalink( $post ),
-				'author_link' => get_permalink( $post ),
-				'author_name' => get_the_author_meta( 'display_name', $post->post_author ),
-				'color'       => '#E80000',
-				'text'        => '編集者に見て欲しいそうです。',
+		hametuha_discord( 'admin', '掲示板に書き込みがありました。', [
+			'title'       => get_the_title( $post ),
+			'url'         => get_permalink( $post ),
+			'author'      => [
+				'name' => get_the_author_meta( 'display_name', $post->post_author ),
+				'url'  => get_permalink( $post ),
 			],
-		], '#admin' );
+			'color'       => 0xE80000,
+			'description' => '編集者に見て欲しいそうです。',
+		] );
 	}
 }, 10, 2 );
 

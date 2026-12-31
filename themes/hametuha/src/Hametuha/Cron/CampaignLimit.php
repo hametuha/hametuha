@@ -55,8 +55,8 @@ class CampaignLimit extends CronBase {
 		if ( function_exists( 'gianism_update_twitter_status' ) ) {
 			gianism_update_twitter_status( $message );
 		}
-		// Slackに通知を試みる
-		hametuha_slack( $message );
+		// Discordに通知を試みる
+		hametuha_discord( 'general', $message );
 	}
 
 	/**
